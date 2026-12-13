@@ -10,6 +10,7 @@
 #include <deque>
 #include <limits>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace na_frame_counter::engine {
@@ -202,8 +203,8 @@ struct HistorySlot {
     double totalTime = 0.0;
 
     std::vector<RingObject*> touchingRings;
-    gd::unordered_set<int> touchedRings{};
-    gd::unordered_set<int> ringRelatedSet{};
+    std::unordered_set<int> touchedRings{};
+    std::unordered_set<int> ringRelatedSet{};
     bool touchedRing = false;
     bool touchedCustomRing = false;
     bool stateRingJump = false;

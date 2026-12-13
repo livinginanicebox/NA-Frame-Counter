@@ -11,9 +11,10 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/RingObject.hpp>
-#include <Geode/utils/NodeIDs.hpp>
 #include <Geode/utils/string.hpp>
-#include <filesystem>
+#include <asp/fs.hpp>
+#include <string>
+#include <vector>
 
 using namespace geode::prelude;
 using namespace cocos2d;
@@ -144,13 +145,12 @@ bool resetActivation(GameObject* object) {
 CCSprite* createMenuButtonSprite() {
     auto* mod = Mod::get();
     if (mod) {
-        std::error_code ec;
         auto path = mod->getResourcesDir() / "button.png";
-        if (!std::filesystem::is_regular_file(path, ec) || ec) {
+        if (!path.isFile()) {
             path = mod->getResourcesDir() / "resources" / "button.png";
         }
-        if (std::filesystem::is_regular_file(path, ec) && !ec) {
-            auto pathStr = geode::utils::string::pathToString(path);
+        if (path.isFile()) {
+            auto pathStr = path.string();
             if (auto* spr = CCSprite::create(pathStr.c_str())) {
                 spr->setScale(33.f / std::max(1.f, spr->getContentSize().width));
                 return spr;
@@ -167,14 +167,19 @@ CCSprite* createMenuButtonSprite() {
 class $modify(NAPauseLayer, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
-        NodeIDs::provideFor(this);
         ProbeController::get().pauseStart(PlayLayer::get());
 
-        auto* menu = typeinfo_cast<CCMenu*>(getChildByID("left-button-menu"));
+        // Geode Node IDs v1.25 (the 2.2091 release) provides the pause menu ids
+        // automatically, so they are already applied by the time we get here.
+        // Fall back to a plain child search in case the dependency is missing.
+        auto* menu = typeinfo_cast<CCMenu*>(getChildByIDRecursive("left-button-menu"));
         if (!menu) {
-            menu = typeinfo_cast<CCMenu*>(getChildByID("right-button-menu"));
+            menu = typeinfo_cast<CCMenu*>(getChildByIDRecursive("right-button-menu"));
         }
-        if (!menu || menu->getChildByID("minlol12.na-frame-counter/menu-button")) return;
+        if (!menu) {
+            menu = typeinfo_cast<CCMenu*>(getChildByIDRecursive("bottom-button-menu"));
+        }
+        if (!menu || menu->getChildByIDRecursive("minlol12.na-frame-counter/menu-button")) return;
 
         auto* spr = createMenuButtonSprite();
         if (!spr) return;
@@ -185,7 +190,9 @@ class $modify(NAPauseLayer, PauseLayer) {
         if (!btn) return;
         btn->setID("minlol12.na-frame-counter/menu-button");
         menu->addChild(btn);
-        menu->updateLayout();
+        if (menu->getLayout()) {
+            menu->updateLayout();
+        }
     }
 
     void onOpenModMenu(CCObject*) {
@@ -220,7 +227,7 @@ class $modify(NAPauseLayer, PauseLayer) {
 
 class $modify(NAFMODAudioEngine, FMODAudioEngine) {
     int playEffectAdvanced(
-        gd::string path,
+        std::string path,
         float speed,
         float unknown,
         float volume,
@@ -451,14 +458,14 @@ class $modify(NABaseGameLayer, GJBaseGameLayer) {
         return result;
     }
 
-    void collisionCheckObjects(PlayerObject* player, gd::vector<GameObject*>* objects, int objectCount, float dt) {
+    void collisionCheckObjects(PlayerObject* player, std::vector<GameObject*>* objects, int objectCount, float dt) {
         auto& controller = ProbeController::get();
         if (!controller.probing() || !controller.isProbe(player) || !objects || objectCount <= 0) {
             GJBaseGameLayer::collisionCheckObjects(player, objects, objectCount, dt);
             return;
         }
 
-        static thread_local gd::vector<GameObject*> filtered;
+        static thread_local std::vector<GameObject*> filtered;
         static thread_local std::vector<ActiveState> backups;
         filtered.clear();
         backups.clear();
@@ -599,8 +606,9 @@ class $modify(NAPlayLayer, PlayLayer) {
         (void)self.setHookPriorityBeforePre("PlayLayer::destroyPlayer", "absolllute.megahack");
     }
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        // 2.2091: PlayLayer::init takes (level, dontCreateObjects)
+        if (!PlayLayer::init(level, dontCreateObjects)) {
             return false;
         }
         ProbeController::get().startLevel(this);

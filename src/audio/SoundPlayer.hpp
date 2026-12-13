@@ -2,11 +2,11 @@
 
 #include "../core/FrameConfig.hpp"
 #include <Geode/Geode.hpp>
+#include <asp/fs.hpp>
 #if !defined(GEODE_IS_IOS)
 #include <Geode/fmod/fmod.hpp>
 #endif
 #include <cstdint>
-#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -32,7 +32,7 @@ public:
 private:
     SoundPlayer() = default;
 
-    std::filesystem::path resolveSoundPath(core::ModSettingsSnapshot const& cfg) const;
+    asp::fs::Path resolveSoundPath(core::ModSettingsSnapshot const& cfg) const;
 
 #if !defined(GEODE_IS_IOS)
     bool ensureChannelGroup(FMOD::System* sys);

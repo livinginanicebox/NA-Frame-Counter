@@ -138,7 +138,7 @@ bool ModMenuPopup::init() {
 
     buildTabBar();
 
-    auto* card = NineSlice::create("square02b_001.png");
+    auto* card = NineSlice::createWithSpriteFrameName("square02b_001.png");
     card->setContentSize({kCardW, kCardH});
     card->setColor({0, 0, 0});
     card->setOpacity(95);
@@ -304,7 +304,7 @@ void ModMenuPopup::updateVisualPreview() {
     m_previewBox->removeAllChildrenWithCleanup(true);
 
     const auto cfg = core::SettingsBridge::read();
-    auto* bg = NineSlice::create("square02b_001.png");
+    auto* bg = NineSlice::createWithSpriteFrameName("square02b_001.png");
     bg->setContentSize({kListW - 12.f, 44.f});
     bg->setColor({18, 22, 34});
     bg->setOpacity(190);
@@ -492,7 +492,9 @@ void ModMenuPopup::addSliderRow(
         row->addChild(lbl, 1);
     }
 
-    auto* valLbl = CCLabelBMFont::create("0", "bigFont.fnt");
+    // Geode v6: SliderNode::linkLabel takes a geode::Label (CCLabelBMFont is no
+    // longer accepted, since labels are now quad-based instead of sprite-based)
+    auto* valLbl = Label::create("0", "bigFont.fnt");
     if (valLbl) {
         valLbl->setAnchorPoint({1.f, 0.5f});
         valLbl->setPosition({width - 12.f, kRowH * 0.5f});
@@ -646,7 +648,7 @@ void ModMenuPopup::rebuildCurrentTab() {
                     {"color-5p", "5+", cfg.custom5P, 350.f},
                 };
                 for (auto const& sw : swatches) {
-                    auto* box = NineSlice::create("square02b_001.png");
+                    auto* box = NineSlice::createWithSpriteFrameName("square02b_001.png");
                     box->setContentSize({34.f, 20.f});
                     box->setColor(ccc3(sw.col.r, sw.col.g, sw.col.b));
                     if (auto* tag = CCLabelBMFont::create(sw.tag, "bigFont.fnt")) {

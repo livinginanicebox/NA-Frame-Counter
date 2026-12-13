@@ -62,6 +62,8 @@ jobs:
       - name: Build Geode mod
         uses: geode-sdk/build-geode-mod@main
         with:
+          # 'given' builds against the Geode version declared in mod.json
+          # (currently v6.1.0, the GD 2.2091 SDK)
           sdk: given
           combine: true
           target: ${{ matrix.config.target }}

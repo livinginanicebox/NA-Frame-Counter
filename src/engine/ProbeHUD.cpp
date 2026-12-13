@@ -2,10 +2,10 @@
 #include "../audio/SoundPlayer.hpp"
 
 #include <Geode/utils/string.hpp>
+#include <asp/fs.hpp>
 #include <fmt/format.h>
 #include <algorithm>
 #include <cmath>
-#include <filesystem>
 #include <utility>
 
 using namespace geode::prelude;
@@ -283,12 +283,11 @@ void ProbeController::pulseHUD(std::uint64_t windowFrames, bool isRelease, bool 
 
         auto* mod = Mod::get();
         if (!mod) return;
-        std::error_code ec;
         auto glowPath = mod->getResourcesDir() / "glow.png";
-        if (!std::filesystem::is_regular_file(glowPath, ec) || ec) {
+        if (!glowPath.isFile()) {
             glowPath = mod->getResourcesDir() / "resources" / "glow.png";
         }
-        auto glowStr = geode::utils::string::pathToString(glowPath);
+        auto glowStr = glowPath.string();
         if (auto* glow = CCSprite::create(glowStr.c_str())) {
             constexpr float kGlowDiameter = 24.f;
             const auto sz = glow->getContentSize();
@@ -562,7 +561,7 @@ void ProbeController::buildPointsHUD() {
     m_level->addChild(root, 1000002);
     m_pointsHud = root;
 
-    if (auto* bg = NineSlice::create("square02b_001.png")) {
+    if (auto* bg = NineSlice::createWithSpriteFrameName("square02b_001.png")) {
         bg->setContentSize({kCardWidth, kCardHeight});
         bg->setColor({10, 14, 24});
         bg->setOpacity(135);

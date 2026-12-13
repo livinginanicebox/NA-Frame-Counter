@@ -1,17 +1,16 @@
 #include "SoundPlayer.hpp"
 
-#include <Geode/utils/string.hpp>
 #include <algorithm>
-#include <filesystem>
-#include <system_error>
+#include <cstdint>
 
 namespace na_frame_counter::audio {
 
-std::filesystem::path SoundPlayer::resolveSoundPath(core::ModSettingsSnapshot const& cfg) const {
-    std::error_code ec;
+asp::fs::Path SoundPlayer::resolveSoundPath(core::ModSettingsSnapshot const& cfg) const {
     if (cfg.soundStyle == core::SoundStyle::CustomFile && !cfg.customSoundFile.empty()) {
-        std::filesystem::path custom(cfg.customSoundFile);
-        if (std::filesystem::is_regular_file(custom, ec) && !ec) {
+        // asp::fs paths are plain UTF-8 strings, so this works on every platform
+        // (including Windows, where std::filesystem used to need wide strings)
+        asp::fs::Path custom(cfg.customSoundFile);
+        if (custom.isFile()) {
             return custom;
         }
     }
@@ -20,14 +19,15 @@ std::filesystem::path SoundPlayer::resolveSoundPath(core::ModSettingsSnapshot co
     if (!mod) return {};
 
     const char* fname = core::soundAssetFilename(cfg.soundStyle);
-    auto primary = mod->getResourcesDir() / fname;
-    if (std::filesystem::is_regular_file(primary, ec) && !ec) {
+    auto resources = mod->getResourcesDir();
+
+    auto primary = resources / fname;
+    if (primary.isFile()) {
         return primary;
     }
 
-    ec.clear();
-    auto fallback = mod->getResourcesDir() / "resources" / "sounds" / fname;
-    if (std::filesystem::is_regular_file(fallback, ec) && !ec) {
+    auto fallback = resources / "resources" / "sounds" / fname;
+    if (fallback.isFile()) {
         return fallback;
     }
 
@@ -71,7 +71,7 @@ void SoundPlayer::preload(core::ModSettingsSnapshot const& cfg) {
     auto path = resolveSoundPath(cfg);
     if (path.empty()) return;
     (void)ensureChannelGroup(audio->m_system);
-    (void)getOrLoadSound(audio->m_system, geode::utils::string::pathToString(path));
+    (void)getOrLoadSound(audio->m_system, path.string());
 }
 
 void SoundPlayer::playForWindow(
@@ -96,7 +96,7 @@ void SoundPlayer::playForWindow(
 
     auto path = resolveSoundPath(cfg);
     if (path.empty()) return;
-    auto pathStr = geode::utils::string::pathToString(path);
+    auto pathStr = path.string();
 
     FMOD::System* sys = audio->m_system;
     if (!ensureChannelGroup(sys)) return;
@@ -160,8 +160,7 @@ void SoundPlayer::preload(core::ModSettingsSnapshot const& cfg) {
     if (!audio) return;
     auto path = resolveSoundPath(cfg);
     if (path.empty()) return;
-    auto pathStr = geode::utils::string::pathToString(path);
-    audio->preloadEffect(pathStr.c_str());
+    audio->preloadEffect(path.string());
 }
 
 void SoundPlayer::playForWindow(
@@ -186,7 +185,7 @@ void SoundPlayer::playForWindow(
 
     auto path = resolveSoundPath(cfg);
     if (path.empty()) return;
-    auto pathStr = geode::utils::string::pathToString(path);
+    auto pathStr = path.string();
 
     const float pitch = core::pitchForWindow(frames, cfg);
     constexpr std::uint32_t kBase = 0x52000000u;
@@ -196,8 +195,9 @@ void SoundPlayer::playForWindow(
     const int uniqueId = static_cast<int>(kBase | m_soundSerial);
     const int channelId = audio->getNextChannelID();
 
+    // Geode v6 (2.2091) bindings take std::string instead of gd::string
     audio->playEffectAdvanced(
-        pathStr.c_str(),
+        pathStr,
         pitch,
         0.f,
         volume,

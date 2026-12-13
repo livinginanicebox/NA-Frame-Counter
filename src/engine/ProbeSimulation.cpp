@@ -192,12 +192,21 @@ void ProbeController::captureSlot(
         }
     }
     slot.touchedRings = player->m_touchedRings;
-    slot.ringRelatedSet = player->m_ringRelatedSet;
     slot.touchedRing = player->m_touchedRing;
     slot.touchedCustomRing = player->m_touchedCustomRing;
     slot.stateRingJump = player->m_stateRingJump;
+#if defined(GEODE_COMP_GD_VERSION) && GEODE_COMP_GD_VERSION >= 22091
+    // 2.2091: the ring bookkeeping was renamed. m_usedRings replaces the old
+    // m_ringRelatedSet / m_ringJumpRelated pair, and m_statePreJump replaces
+    // the second ring-jump flag.
+    slot.ringRelatedSet.insert(player->m_usedRings.begin(), player->m_usedRings.end());
+    slot.stateRingJump2 = player->m_statePreJump;
+    slot.ringJumpRelated = !player->m_usedRings.empty();
+#else
+    slot.ringRelatedSet = player->m_ringRelatedSet;
     slot.stateRingJump2 = player->m_stateRingJump2;
     slot.ringJumpRelated = player->m_ringJumpRelated;
+#endif
 }
 
 void ProbeController::saveHistory(PlayLayer* layer, PlayerObject* player) {
@@ -244,12 +253,23 @@ HistorySlot const* ProbeController::findHistory(bool player1, std::int64_t desir
 
 bool ProbeController::probeReady(PlayerObject* player) const {
     if (!player || isFlight(player)) return false;
+#if defined(GEODE_COMP_GD_VERSION) && GEODE_COMP_GD_VERSION >= 22091
+    // 2.2091 renamed the on-ground flags (the old names still exist as
+    // deprecated aliases, but we use the fresh ones here)
+    const bool grounded =
+        player->m_stateOnGround != 0 ||
+        player->m_touchingGround ||
+        player->m_landedSinceFlip ||
+        player->m_wasTouchingGround ||
+        player->m_lastGroundObject != nullptr;
+#else
     const bool grounded =
         player->m_stateOnGround != 0 ||
         player->m_isOnGround2 ||
         player->m_isOnGround3 ||
         player->m_isOnGround4 ||
         player->m_lastGroundObject != nullptr;
+#endif
     return grounded && std::abs(player->getYVelocity()) < 0.05;
 }
 
@@ -433,12 +453,17 @@ PathState ProbeController::runPath(
         }
     }
     probe->m_touchedRings = source->touchedRings;
-    probe->m_ringRelatedSet = source->ringRelatedSet;
     probe->m_touchedRing = source->touchedRing;
     probe->m_touchedCustomRing = source->touchedCustomRing;
     probe->m_stateRingJump = source->stateRingJump;
+#if defined(GEODE_COMP_GD_VERSION) && GEODE_COMP_GD_VERSION >= 22091
+    probe->m_usedRings = source->ringRelatedSet;
+    probe->m_statePreJump = source->stateRingJump2;
+#else
+    probe->m_ringRelatedSet = source->ringRelatedSet;
     probe->m_stateRingJump2 = source->stateRingJump2;
     probe->m_ringJumpRelated = source->ringJumpRelated;
+#endif
 
     probe->resetCollisionLog(false);
     result.started = true;

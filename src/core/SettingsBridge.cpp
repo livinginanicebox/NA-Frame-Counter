@@ -1,9 +1,9 @@
 #include "SettingsBridge.hpp"
 
-#include <Geode/utils/string.hpp>
+#include <asp/fs.hpp>
 #include <algorithm>
 #include <array>
-#include <filesystem>
+#include <string>
 
 namespace na_frame_counter::core {
 
@@ -105,8 +105,8 @@ ModSettingsSnapshot SettingsBridge::read() {
 
     s.dingSounds = mod->getSettingValue<bool>("ding-sounds");
     s.soundStyle = parseSoundStyle(mod->getSettingValue<std::string>("sound-style"));
-    auto customPath = mod->getSettingValue<std::filesystem::path>("custom-sound-file");
-    s.customSoundFile = geode::utils::string::pathToString(customPath);
+    auto customPath = mod->getSettingValue<asp::fs::Path>("custom-sound-file");
+    s.customSoundFile = customPath.string();
     s.soundVolume = static_cast<float>(mod->getSettingValue<double>("sound-volume"));
     s.syncGdSfx = mod->getSettingValue<bool>("sync-gd-sfx");
     s.minPitch = static_cast<float>(mod->getSettingValue<double>("min-pitch"));

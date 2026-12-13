@@ -1,6 +1,6 @@
 # NA Frame Counter
 
-A Geometry Dash Geode mod (`v5.11.2` / GD `2.2081`) that measures live 240Hz click and release frame windows, renders NaN GD-style circle outline markers with pitch-scaled audio feedback, displays a live tally + NaNDL precision (`L*`) HUD, and ships a 4-tab in-game settings menu.
+A Geometry Dash Geode mod (`v6.1.0` / GD `2.2091`) that measures live 240Hz click and release frame windows, renders NaN GD-style circle outline markers with pitch-scaled audio feedback, displays a live tally + NaNDL precision (`L*`) HUD, and ships a 4-tab in-game settings menu.
 
 ## Features
 
@@ -28,7 +28,7 @@ A Geometry Dash Geode mod (`v5.11.2` / GD `2.2081`) that measures live 240Hz cli
 ## Project Structure
 
 ```text
-├── mod.json                         # Geode v5.11.2 manifest & SettingV3 configuration
+├── mod.json                         # Geode v6.1.0 manifest & SettingV3 configuration
 ├── CMakeLists.txt                   # C++23 CMake + Geode build setup
 ├── logo.png                         # 256x256 mod icon
 ├── resources/
@@ -53,6 +53,26 @@ A Geometry Dash Geode mod (`v5.11.2` / GD `2.2081`) that measures live 240Hz cli
     └── test_core.cpp                # Standalone pure-C++ unit tests (NaNDL + FrameConfig)
 ```
 
+## GD 2.2091 / Geode v6 Notes
+
+This version targets **Geometry Dash 2.2091** with **Geode v6.1.0**. The v6 SDK line
+removed `gnustl` (`gd::string`, `gd::vector`, ...) and `std::filesystem`, so the mod was
+migrated to:
+
+- `std::string` / `std::vector` / `std::unordered_set` instead of the `gd::*` containers
+- `asp::fs::Path` (with `.isFile()`, `.string()`) instead of `std::filesystem::path`
+  for mod resources and the custom ding file
+- `geode::Label` for the `SliderNode` value labels (`linkLabel` no longer accepts
+  `CCLabelBMFont`)
+- the new `([[...]] leaked) `ListenerHandle*` returned by setting/keybind listeners
+- `PlayLayer::init(level, dontCreateObjects)` (2.2091 signature)
+- 2.2091 member names: `m_touchingGround` / `m_landedSinceFlip` / `m_wasTouchingGround`,
+  `m_statePreJump`, `m_usedRings` (which replaces `m_ringRelatedSet`)
+
+`geode.node-ids` `>=v1.25.1` is required because that is the first release built for
+2.2091 (it also applies pause-menu IDs automatically, which the F7 / pause-button entry
+points rely on).
+
 ## Building & Testing
 
 ### Core Unit Tests (Standalone C++23)
@@ -70,10 +90,20 @@ g++ -std=c++23 -O2 -Wall -Wextra -Werror -Isrc \
 
 ### Geode Mod Build
 
-Requires the [Geode SDK](https://github.com/geode-sdk/geode) (`v5.11.2`) and `GEODE_SDK` set in your environment, plus the Geode CLI:
+Requires the [Geode SDK](https://github.com/geode-sdk/geode) (`v6.1.0`, the GD `2.2091` SDK) and `GEODE_SDK` set in your environment, plus the Geode CLI (`v4.0.1`+):
 
 ```bash
 geode build
+```
+
+### API Compatibility Check (no Geode SDK install needed)
+
+`scripts/check_2091.sh` fetches the `2.2091` bindings from `geode-sdk/bindings` and
+syntax-checks every source file against them, which catches most Geode v5 -> v6 API
+breakage (removed `gd::*` types, `std::filesystem` usage, changed signatures):
+
+```bash
+./scripts/check_2091.sh
 ```
 
 ### Multi-Platform CI Builds
